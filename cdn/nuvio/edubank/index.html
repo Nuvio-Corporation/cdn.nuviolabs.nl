@@ -1,0 +1,1127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuvio CDN</title>
+
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+<style>
+:root {
+    color-scheme: light dark;
+    --bg:#f6f7f9;
+    --surface:#fff;
+    --surface-hover:#f0f2f5;
+    --border:#e2e5e9;
+    --text:#17191c;
+    --muted:#737980;
+    --accent:#4f7cff;
+    --danger:#e05252;
+    --radius:12px;
+}
+@media(prefers-color-scheme:dark) {
+    :root {
+        --bg:#101214;
+        --surface:#17191c;
+        --surface-hover:#202328;
+        --border:#2b2f34;
+        --text:#f1f3f5;
+        --muted:#9ba1a8;
+        --accent:#7d9cff;
+        --danger:#ff7777;
+    }
+}
+* {box-sizing:border-box}
+body {
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,input,select,textarea {font:inherit}
+button,a { -webkit-tap-highlight-color:transparent }
+a {color:inherit;text-decoration:none}
+button {
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text);
+    border-radius:9px;
+    min-height:36px;
+    padding:0 11px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    cursor:pointer;
+    font-size:13px;
+}
+button:hover {background:var(--surface-hover)}
+button.primary {background:var(--accent);border-color:var(--accent);color:white}
+button.danger {color:var(--danger)}
+button:disabled {opacity:.4;cursor:default}
+input,select,textarea {
+    width:100%;
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:10px 11px;
+    background:var(--surface);
+    color:var(--text);
+    outline:none;
+}
+input:focus,select:focus,textarea:focus {border-color:var(--accent)}
+textarea {min-height:75px;resize:vertical}
+label {
+    display:block;
+    margin-bottom:6px;
+    font-size:12px;
+    font-weight:600;
+    color:var(--muted);
+}
+.app {width:min(1100px,calc(100% - 32px));margin:auto;padding:32px 0 60px}
+header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    margin-bottom:24px;
+}
+.brand {display:flex;align-items:center;gap:12px}
+
+
+.brand-icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+
+    /* Convert monochrome SVG logos to white */
+    filter: brightness(0) invert(1);
+}
+
+
+.brand h1 {margin:0;font-size:20px}
+.brand p {margin:2px 0 0;color:var(--muted);font-size:13px}
+.search {position:relative;width:min(320px,100%)}
+.search i {
+    position:absolute;left:13px;top:50%;
+    transform:translateY(-50%);
+    color:var(--muted);font-size:18px;
+}
+.search input {height:40px;padding-left:40px}
+.breadcrumbs {
+    display:flex;align-items:center;flex-wrap:wrap;
+    gap:5px;margin-bottom:14px;
+    color:var(--muted);font-size:14px;
+}
+.breadcrumb {padding:5px 7px;border-radius:7px}
+.breadcrumb:hover {background:var(--surface-hover);color:var(--text)}
+.breadcrumb.current {color:var(--text);font-weight:600}
+.toolbar {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:12px;flex-wrap:wrap;
+}
+.toolbar-left,.toolbar-right {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.count {color:var(--muted);font-size:13px}
+.category-bar {display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.category-chip {
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--muted);
+    padding:7px 12px;
+    border-radius:20px;
+    font-size:12px;
+    cursor:pointer;
+}
+.category-chip.active {background:var(--accent);color:white;border-color:var(--accent)}
+.file-container {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+}
+.column-header {
+    display:grid;
+    grid-template-columns:1fr 150px 120px;
+    padding:10px 18px;
+    background:var(--surface-hover);
+    color:var(--muted);
+    font-size:11px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.04em;
+    border-bottom:1px solid var(--border);
+}
+.file-list {width:100%}
+.file-row {
+    display:grid;
+    grid-template-columns:1fr 150px 120px;
+    align-items:center;
+    min-height:68px;
+    padding:9px 18px;
+    border-bottom:1px solid var(--border);
+    transition:background .12s;
+}
+.file-row:last-child {border-bottom:none}
+.file-row:hover {background:var(--surface-hover)}
+.file-name {display:flex;align-items:center;gap:13px;min-width:0}
+.file-icon {
+    width:34px;height:34px;flex:0 0 34px;
+    display:grid;place-items:center;font-size:25px;
+    color:var(--accent);
+}
+.file-name-text {min-width:0}
+.file-name-text strong {
+    display:block;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;font-size:14px;font-weight:600;
+}
+.file-name-text small {
+    display:block;margin-top:3px;color:var(--muted);font-size:12px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.file-type,.file-size {color:var(--muted);font-size:12px}
+.file-size {display:flex;align-items:center;gap:5px}
+.state {
+    padding:70px 20px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    color:var(--muted);
+}
+.state i {margin-bottom:12px;font-size:42px}
+.state strong {margin-bottom:5px;color:var(--text)}
+/* Grid */
+.file-list.grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:12px;padding:12px;
+}
+.file-list.grid .file-row {
+    display:flex;flex-direction:column;align-items:stretch;
+    min-height:220px;border:1px solid var(--border);
+    border-radius:10px;padding:0;overflow:hidden;
+}
+.preview {
+    height:112px;background:var(--surface-hover);
+    display:grid;place-items:center;overflow:hidden;
+    border-bottom:1px solid var(--border);
+    position:relative;
+}
+.preview img {width:100%;height:100%;object-fit:cover}
+.preview .preview-icon {font-size:42px;color:var(--muted)}
+.preview .lock-label {
+    position:absolute;right:9px;top:9px;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:20px;padding:5px 8px;font-size:11px;
+}
+.file-list.grid .file-name {padding:12px 13px 5px}
+.file-list.grid .file-icon {display:none}
+.file-list.grid .file-type {padding:0 13px 12px}
+.file-list.grid .file-size {display:none}
+.file-list.grid .file-name-text strong {white-space:normal}
+.file-list.grid .file-name-text small {white-space:normal}
+.file-list.grid .card-description {
+    padding:0 13px 12px;color:var(--muted);font-size:12px;
+    line-height:1.45;
+}
+.file-list.grid .card-category {
+    padding:0 13px 12px;color:var(--muted);font-size:11px;
+}
+/* Admin */
+.admin-panel {
+    display:none;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;margin-bottom:15px;
+}
+.admin-panel.visible {display:block}
+.admin-heading {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:16px;
+}
+.admin-heading h2 {margin:0;font-size:16px}
+.admin-grid {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:13px;
+}
+.field.full {grid-column:1/-1}
+.field small {display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.checkline {
+    display:flex;align-items:center;gap:9px;
+    font-size:13px;color:var(--text);
+}
+.checkline input {width:auto}
+.form-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.admin-tools {display:flex;gap:7px;flex-wrap:wrap}
+.admin-entry-actions {display:flex;gap:5px;margin-left:auto}
+.admin-entry-actions button {min-height:29px;padding:0 8px}
+.locked-note {color:var(--muted);font-size:12px}
+.modal-backdrop {
+    display:none;position:fixed;inset:0;z-index:10;
+    background:#0009;align-items:center;justify-content:center;padding:16px;
+}
+.modal-backdrop.visible {display:flex}
+.modal {
+    width:min(390px,100%);background:var(--surface);
+    border:1px solid var(--border);border-radius:14px;padding:22px;
+    box-shadow:0 20px 70px #0004;
+}
+.modal h2 {margin:0 0 6px;font-size:18px}
+.modal p {margin:0 0 18px;color:var(--muted);font-size:13px}
+.modal .field {margin-bottom:12px}
+.modal-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+footer {margin-top:20px;text-align:center;color:var(--muted);font-size:12px}
+footer a {color:var(--text)}
+@media(max-width:700px) {
+    .app {width:calc(100% - 20px);padding-top:20px}
+    header {align-items:flex-start;flex-direction:column}
+    .search {width:100%}
+    .column-header {display:none}
+    .file-row {display:flex;min-height:68px;padding:9px 13px}
+    .file-type {display:none}
+    .file-size {margin-left:auto}
+    .file-name {flex:1}
+    .admin-grid {grid-template-columns:1fr}
+    .field.full {grid-column:auto}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+<header>
+    <div class="brand">
+        <div class="brand-icon"><i class="ph ph-cloud"></i></div>
+        <div>
+            <h1>Nuvio CDN</h1>
+            <p>Links, resources &amp; digital assets</p>
+        </div>
+    </div>
+    <div class="search">
+        <i class="ph ph-magnifying-glass"></i>
+        <input id="search" type="search" placeholder="Search resources..." autocomplete="off">
+    </div>
+</header>
+
+<nav id="breadcrumbs" class="breadcrumbs"></nav>
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <button id="backButton"><i class="ph ph-arrow-left"></i>Back</button>
+        <button id="refreshButton" title="Refresh"><i class="ph ph-arrow-clockwise"></i></button>
+        <span id="count" class="count"></span>
+    </div>
+    <div class="toolbar-right">
+        <button id="adminButton"><i class="ph ph-lock-key"></i>Admin</button>
+        <button id="listButton" title="List view"><i class="ph ph-list"></i></button>
+        <button id="gridButton" title="Grid view"><i class="ph ph-squares-four"></i></button>
+    </div>
+</div>
+
+<div id="categories" class="category-bar"></div>
+
+<section id="adminPanel" class="admin-panel">
+    <div class="admin-heading">
+        <h2 id="formTitle">Add resource</h2>
+        <button id="closeAdminButton" title="Close editor"><i class="ph ph-x"></i></button>
+    </div>
+
+    <form id="resourceForm">
+        <input type="hidden" id="editId">
+
+        <div class="admin-grid">
+            <div class="field">
+                <label for="title">Title</label>
+                <input id="title" required placeholder="Resource title">
+            </div>
+
+            <div class="field">
+                <label for="url">URL</label>
+                <input id="url" type="url" required placeholder="https://...">
+            </div>
+
+            <div class="field">
+                <label for="type">Type</label>
+                <select id="type">
+                    <option value="Auto">Auto</option>
+                    <option value="Canva">Canva</option>
+                    <option value="Image">Image</option>
+                    <option value="Other Hyperlink">Other Hyperlink</option>
+                </select>
+            </div>
+
+            <div class="field" id="contentTypeField">
+                <label for="contentType">Canva content type</label>
+                <select id="contentType">
+                    <option>Document (A4)</option>
+                    <option>Document (A3)</option>
+                    <option>Document (Other)</option>
+                    <option>Presentation</option>
+                    <option>Video</option>
+                    <option>Whiteboard</option>
+                    <option>Website</option>
+                    <option>Social media design</option>
+                    <option>Other Canva design</option>
+                </select>
+            </div>
+
+            <div class="field" id="imageTypeField" hidden>
+                <label for="imageType">Image type</label>
+                <select id="imageType">
+                    <option>PNG</option><option>JPG</option><option>JPEG</option>
+                    <option>SVG</option><option>GIF</option><option>WebP</option>
+                    <option>AVIF</option><option>Other</option>
+                </select>
+            </div>
+
+            <div class="field" id="websiteField" hidden>
+                <label for="website">Website</label>
+                <select id="website">
+                    <option value="Auto">Auto detect</option>
+                    <option>Nuvio</option>
+                    <option>Wikipedia</option>
+                    <option>Google Document</option>
+                    <option>Google Spreadsheet</option>
+                    <option>Google Slides</option>
+                    <option>VRT NWS article</option>
+                    <option>YouTube</option>
+                    <option>GitHub</option>
+                    <option>Obsidian Publish</option>
+                    <option>ClickUp</option>
+                    <option>Other website</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="category">Category</label>
+                <select id="category">
+                    <option>EduBank</option>
+                    <option>Developer Locales</option>
+                    <option>General</option>
+                    <option>Design</option>
+                    <option>Media</option>
+                    <option>Tools</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="categoryDetail">Category detail</label>
+                <input id="categoryDetail" placeholder="e.g. Mathematics or JavaScript">
+                <small id="categoryHint">For EduBank, enter a Flemish secondary-school subject.</small>
+            </div>
+
+            <div class="field full">
+                <label for="description">Description</label>
+                <textarea id="description" placeholder="A short explanation of this resource..."></textarea>
+            </div>
+
+            <div class="field full">
+                <label for="previewImage">Preview image URL (optional)</label>
+                <input id="previewImage" type="url" placeholder="https://example.com/preview.png">
+                <small>Used as the card preview. Without one, the website favicon is used.</small>
+            </div>
+
+            <div class="field">
+                <label for="madeByNuvio">Attribution</label>
+                <label class="checkline">
+                    <input type="checkbox" id="madeByNuvio" checked>
+                    Made by Nuvio
+                </label>
+            </div>
+
+            <div class="field">
+                <label for="locked">Access</label>
+                <label class="checkline">
+                    <input type="checkbox" id="locked">
+                    Password-protected / locked resource
+                </label>
+            </div>
+
+            <div class="field" id="authorField" hidden>
+                <label for="author">Author</label>
+                <input id="author" placeholder="Author name">
+            </div>
+
+            <div class="field" id="licenseField" hidden>
+                <label for="license">Licence</label>
+                <input id="license" placeholder="e.g. CC BY 4.0">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="primary" type="submit"><i class="ph ph-floppy-disk"></i>Save resource</button>
+            <button type="button" id="cancelEditButton">Cancel</button>
+        </div>
+    </form>
+
+    <hr style="border:0;border-top:1px solid var(--border);margin:20px 0">
+
+    <div class="admin-tools">
+        <button id="exportButton"><i class="ph ph-download-simple"></i>Export JSON</button>
+        <button id="importButton"><i class="ph ph-upload-simple"></i>Import JSON</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+        <button id="logoutButton"><i class="ph ph-sign-out"></i>Log out</button>
+    </div>
+    <p class="locked-note">Changes are saved in this browser. Export the JSON file to transfer your library to another browser or computer.</p>
+</section>
+
+<main class="file-container">
+    <div class="column-header">
+        <span>Name</span><span>Type</span><span>Category</span>
+    </div>
+    <div id="fileList" class="file-list">
+        <div class="state">
+            <i class="ph ph-spinner-gap"></i>
+            <strong>Loading library...</strong>
+            <span>Preparing your resources.</span>
+        </div>
+    </div>
+</main>
+
+<footer>
+    Powered by
+    <a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a>
+    &amp;
+    <a href="https://phosphoricons.com/" target="_blank" rel="noopener noreferrer">Phosphor Icons</a>
+</footer>
+</div>
+
+<div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+        <h2>Admin login</h2>
+        <p>Sign in to manage the Nuvio CDN library.</p>
+        <form id="loginForm">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" autocomplete="username" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" autocomplete="current-password" required>
+            </div>
+            <div id="loginError" style="color:var(--danger);font-size:12px"></div>
+            <div class="modal-actions">
+                <button type="button" id="cancelLoginButton">Cancel</button>
+                <button class="primary" type="submit">Log in</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+/* ==========================================================
+   NUVIO CDN LINK LIBRARY
+   ========================================================== */
+
+/* Change these two values in your LOCAL admin copy. */
+const ADMIN_USERNAME = "cdnadmin";
+const ADMIN_PASSWORD = "editlinks";
+
+/* Storage key. */
+const STORAGE_KEY = "nuvio-cdn-library-v1";
+
+/* Optional parent directory for the Back button. */
+const CDN_HOME = "/";
+
+/* Initial resources. Keep empty until you add your own links. */
+const DEFAULT_RESOURCES = [];
+
+/* Categories and their descriptions. */
+const CATEGORY_DETAILS = {
+    "EduBank": "Flemish secondary-school subjects",
+    "Developer Locales": "Programming languages and development environments",
+    "General": "General resources",
+    "Design": "Design resources",
+    "Media": "Images, audio and video",
+    "Tools": "Useful websites and applications"
+};
+
+let resources = loadResources();
+let viewMode = localStorage.getItem("nuvio-cdn-view") || "list";
+let selectedCategory = "All";
+let isAdmin = false;
+let currentEditId = null;
+
+const $ = id => document.getElementById(id);
+
+function loadResources() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : DEFAULT_RESOURCES;
+    } catch (error) {
+        console.error("Could not read saved library:", error);
+        return DEFAULT_RESOURCES;
+    }
+}
+
+function saveResources() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(resources));
+}
+
+function makeId() {
+    return "resource-" + Date.now() + "-" + Math.random().toString(36).slice(2,8);
+}
+
+function escapeHTML(value) {
+    return String(value ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+}
+
+function safeURL(value) {
+    try {
+        const url = new URL(value);
+        return ["https:","http:"].includes(url.protocol) ? url.href : "";
+    } catch {
+        return "";
+    }
+}
+
+function hostname(value) {
+    try { return new URL(value).hostname.replace(/^www\./,"").toLowerCase(); }
+    catch { return ""; }
+}
+
+function detectType(url) {
+    const host = hostname(url);
+
+    if (
+        host.includes("canva.com") ||
+        host === "canva.link" ||
+        host.endsWith(".canva.link")
+    ) return "Canva";
+
+    if (/\.(png|jpe?g|gif|webp|svg|avif)(\?.*)?$/i.test(url))
+        return "Image";
+
+    return "Other Hyperlink";
+}
+
+function detectWebsite(url) {
+    const host = hostname(url);
+    if (host.includes("wikipedia.org")) return "Wikipedia";
+    if (host === "docs.google.com") {
+        if (url.includes("/spreadsheets/")) return "Google Spreadsheet";
+        if (url.includes("/presentation/")) return "Google Slides";
+        return "Google Document";
+    }
+    if (host.includes("vrt.be") || host.includes("vrtnws.be")) return "VRT NWS article";
+    if (host.includes("youtube.com") || host === "youtu.be") return "YouTube";
+    if (host.includes("github.com")) return "GitHub";
+    if (host.includes("clickup.com")) return "ClickUp";
+    if (host.includes("nuviolabs.nl") || host.includes("nuvio")) return "Nuvio";
+    if (host.includes("obsidian.md")) return "Obsidian Publish";
+    return "Other website";
+}
+
+function getResourceType(item) {
+    if (item.type && item.type !== "Auto") return item.type;
+    return detectType(item.url);
+}
+
+function getDisplayType(item) {
+    const type = getResourceType(item);
+    if (type === "Canva") return item.contentType || "Canva";
+    if (type === "Image") return item.imageType || "Image";
+    if (type === "Other Hyperlink") {
+        return item.website && item.website !== "Auto"
+            ? item.website
+            : detectWebsite(item.url);
+    }
+    return type;
+}
+
+
+
+function getIcon(item) {
+    if (item.locked) {
+        return `<i class="ph ph-lock-key"></i>`;
+    }
+
+    const type = getResourceType(item);
+
+    if (type === "Image") {
+        return `<i class="ph ph-image"></i>`;
+    }
+
+    const website = detectWebsite(item.url);
+
+    const brandIcons = {
+        "Canva": "canva",
+        "Wikipedia": "wikipedia",
+        "Google Document": "googledocs",
+        "Google Spreadsheet": "googlesheets",
+        "Google Slides": "googleslides",
+        "YouTube": "youtube",
+        "GitHub": "github",
+        "ClickUp": "clickup",
+        "Obsidian Publish": "obsidian"
+    };
+
+    const slug = type === "Canva"
+        ? "canva"
+        : brandIcons[website];
+
+    if (slug) {
+        const name = website || "Canva";
+
+        return `
+            <img
+                class="brand-icon"
+                src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${slug}.svg"
+                alt="${name} logo"
+                title="${name}"
+            >
+        `;
+    }
+
+    const fallbackIcons = {
+        "VRT NWS article": "ph-newspaper",
+        "Nuvio": "ph-cloud",
+        "Other website": "ph-globe"
+    };
+
+    return `<i class="ph ${fallbackIcons[website] || "ph-globe"}"></i>`;
+}
+
+
+function faviconURL(url) {
+    const host = hostname(url);
+    if (!host) return "";
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+}
+
+function getPreview(item) {
+    if (item.locked) return "";
+    return safeURL(item.previewImage || "") || faviconURL(item.url);
+}
+
+function renderBreadcrumbs() {
+    const nav = $("breadcrumbs");
+    nav.innerHTML = "";
+
+    const home = document.createElement("a");
+    home.className = "breadcrumb" + (selectedCategory === "All" ? " current" : "");
+    home.href = CDN_HOME;
+    home.innerHTML = '<i class="ph ph-house"></i> CDN';
+    home.addEventListener("click", event => {
+        event.preventDefault();
+        selectedCategory = "All";
+        render();
+    });
+    nav.appendChild(home);
+
+    if (selectedCategory !== "All") {
+        const separator = document.createElement("span");
+        separator.textContent = "/";
+        separator.className = "breadcrumb-separator";
+        nav.appendChild(separator);
+
+        const current = document.createElement("span");
+        current.className = "breadcrumb current";
+        current.textContent = selectedCategory;
+        nav.appendChild(current);
+    }
+}
+
+function renderCategories() {
+    const container = $("categories");
+    const categories = ["All", ...new Set([
+        ...Object.keys(CATEGORY_DETAILS),
+        ...resources.map(item => item.category).filter(Boolean)
+    ])];
+
+    container.innerHTML = "";
+    categories.forEach(category => {
+        const button = document.createElement("button");
+        button.className = "category-chip" + (selectedCategory === category ? " active" : "");
+        button.textContent = category;
+        button.addEventListener("click", () => {
+            selectedCategory = category;
+            render();
+        });
+        container.appendChild(button);
+    });
+}
+
+function getVisibleResources() {
+    const query = $("search").value.trim().toLowerCase();
+
+    return resources.filter(item => {
+        const matchesCategory =
+            selectedCategory === "All" || item.category === selectedCategory;
+
+        const searchable = [
+            item.title, item.url, item.description, item.category,
+            item.categoryDetail, item.author, getDisplayType(item)
+        ].join(" ").toLowerCase();
+
+        return matchesCategory && searchable.includes(query);
+    });
+}
+
+function renderFiles(items) {
+    const list = $("fileList");
+    list.className = "file-list" + (viewMode === "grid" ? " grid" : "");
+    list.innerHTML = "";
+
+    $("count").textContent =
+        `${items.length} resource${items.length === 1 ? "" : "s"}`;
+
+    if (!items.length) {
+        list.innerHTML = `
+            <div class="state">
+                <i class="ph ph-link"></i>
+                <strong>No resources found</strong>
+                <span>${isAdmin ? "Use the admin editor to add your first resource." : "Try another search or category."}</span>
+            </div>`;
+        return;
+    }
+
+    items.forEach(item => {
+        const type = getDisplayType(item);
+        const icon = getIcon(item);
+        const row = document.createElement("div");
+        row.className = "file-row";
+
+        const preview = getPreview(item);
+        const imageMarkup = preview
+            ? `<img src="${escapeHTML(preview)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="ph ${icon} preview-icon" style="display:none"></i>`
+            : `<i class="ph ${icon} preview-icon"></i>`;
+
+        const attribution = item.madeByNuvio
+            ? "Nuvio Corporation · CC BY-NC-ND 4.0"
+            : [item.author, item.license].filter(Boolean).join(" · ");
+
+        row.innerHTML = `
+            ${viewMode === "grid" ? `
+                <div class="preview">
+                    ${item.locked ? '<i class="ph ph-lock-key preview-icon"></i>' : imageMarkup}
+                    ${item.locked ? '<span class="lock-label"><i class="ph ph-lock"></i> Locked</span>' : ""}
+                </div>` : ""}
+            <div class="file-name">
+                <div class="file-icon">${getIcon(item)}</div>
+                <div class="file-name-text">
+                    <strong>${escapeHTML(item.title)}</strong>
+                    <small>${escapeHTML(hostname(item.url))}${attribution ? " · " + escapeHTML(attribution) : ""}</small>
+                </div>
+            </div>
+            <div class="file-type">${escapeHTML(type)}</div>
+            <div class="file-size">${escapeHTML(item.category || "General")}</div>
+            ${viewMode === "grid" ? `
+                <div class="card-description">${escapeHTML(item.description || "")}</div>
+                <div class="card-category">${escapeHTML(item.categoryDetail || "")}</div>` : ""}
+        `;
+
+        if (isAdmin) {
+            const actions = document.createElement("div");
+            actions.className = "admin-entry-actions";
+
+            const edit = document.createElement("button");
+            edit.title = "Edit";
+            edit.innerHTML = '<i class="ph ph-pencil-simple"></i>';
+            edit.addEventListener("click", event => {
+                event.stopPropagation();
+                editResource(item.id);
+            });
+
+            const remove = document.createElement("button");
+            remove.title = "Delete";
+            remove.className = "danger";
+            remove.innerHTML = '<i class="ph ph-trash"></i>';
+            remove.addEventListener("click", event => {
+                event.stopPropagation();
+                deleteResource(item.id);
+            });
+
+            actions.append(edit, remove);
+            row.appendChild(actions);
+        }
+
+        if (item.locked) {
+            row.style.cursor = "default";
+            row.title = "This resource is marked as password-protected.";
+        } else {
+            row.style.cursor = "pointer";
+            row.addEventListener("click", () => {
+                const url = safeURL(item.url);
+                if (url) window.open(url, "_blank", "noopener,noreferrer");
+            });
+        }
+
+        list.appendChild(row);
+    });
+}
+
+function render() {
+    renderBreadcrumbs();
+    renderCategories();
+    renderFiles(getVisibleResources());
+}
+
+function updateConditionalFields() {
+    const type = $("type").value;
+    $("contentTypeField").hidden = type !== "Canva";
+    $("imageTypeField").hidden = type !== "Image";
+    $("websiteField").hidden = type !== "Other Hyperlink";
+    $("authorField").hidden = $("madeByNuvio").checked;
+    $("licenseField").hidden = $("madeByNuvio").checked;
+
+    const category = $("category").value;
+    $("categoryHint").textContent =
+        category === "EduBank"
+            ? "For EduBank, enter a Flemish secondary-school subject."
+            : category === "Developer Locales"
+                ? "For Developer Locales, enter a programming language."
+                : "Add a useful subcategory or description.";
+}
+
+$("type").addEventListener("change", updateConditionalFields);
+$("madeByNuvio").addEventListener("change", updateConditionalFields);
+$("category").addEventListener("change", updateConditionalFields);
+
+$("url").addEventListener("input", () => {
+    if ($("type").value === "Auto") return;
+    // The chosen type remains unchanged unless Auto is selected.
+});
+
+$("search").addEventListener("input", () => renderFiles(getVisibleResources()));
+
+function resetForm() {
+    $("resourceForm").reset();
+    $("editId").value = "";
+    $("madeByNuvio").checked = true;
+    $("locked").checked = false;
+    $("formTitle").textContent = "Add resource";
+    currentEditId = null;
+    updateConditionalFields();
+}
+
+function editResource(id) {
+    const item = resources.find(resource => resource.id === id);
+    if (!item) return;
+
+    currentEditId = id;
+    $("editId").value = id;
+    $("formTitle").textContent = "Edit resource";
+
+    $("title").value = item.title || "";
+    $("url").value = item.url || "";
+    $("type").value = item.type || "Auto";
+    $("contentType").value = item.contentType || "Document (A4)";
+    $("imageType").value = item.imageType || "PNG";
+    $("website").value = item.website || "Auto";
+    $("category").value = item.category || "General";
+    $("categoryDetail").value = item.categoryDetail || "";
+    $("description").value = item.description || "";
+    $("previewImage").value = item.previewImage || "";
+    $("madeByNuvio").checked = item.madeByNuvio !== false;
+    $("locked").checked = !!item.locked;
+    $("author").value = item.author || "";
+    $("license").value = item.license || "";
+
+    updateConditionalFields();
+    $("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function deleteResource(id) {
+    const item = resources.find(resource => resource.id === id);
+    if (!item || !confirm(`Delete "${item.title}"?`)) return;
+
+    resources = resources.filter(resource => resource.id !== id);
+    saveResources();
+    render();
+}
+
+$("resourceForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    let url = safeURL($("url").value.trim());
+    if (!url) {
+        alert("Please enter a valid HTTP or HTTPS URL.");
+        return;
+    }
+
+    let type = $("type").value;
+    if (type === "Auto") type = detectType(url);
+
+    const madeByNuvio = $("madeByNuvio").checked;
+
+    const item = {
+        id: currentEditId || makeId(),
+        title: $("title").value.trim(),
+        url,
+        type: $("type").value,
+        contentType: $("contentType").value,
+        imageType: $("imageType").value,
+        website: $("website").value,
+        category: $("category").value,
+        categoryDetail: $("categoryDetail").value.trim(),
+        description: $("description").value.trim(),
+        previewImage: safeURL($("previewImage").value.trim()),
+        madeByNuvio,
+        author: madeByNuvio ? "Nuvio Corporation" : $("author").value.trim(),
+        license: madeByNuvio ? "CC BY-NC-ND 4.0" : $("license").value.trim(),
+        locked: $("locked").checked,
+        updatedAt: new Date().toISOString()
+    };
+
+    if (currentEditId) {
+        resources = resources.map(resource =>
+            resource.id === currentEditId ? item : resource
+        );
+    } else {
+        resources.push(item);
+    }
+
+    saveResources();
+    resetForm();
+    render();
+});
+
+$("cancelEditButton").addEventListener("click", resetForm);
+$("closeAdminButton").addEventListener("click", () => {
+    $("adminPanel").classList.remove("visible");
+});
+
+function showLogin() {
+    $("loginModal").classList.add("visible");
+    $("loginError").textContent = "";
+    $("username").focus();
+}
+
+function closeLogin() {
+    $("loginModal").classList.remove("visible");
+    $("loginForm").reset();
+}
+
+$("adminButton").addEventListener("click", () => {
+    if (isAdmin) {
+        $("adminPanel").classList.toggle("visible");
+    } else {
+        showLogin();
+    }
+});
+
+$("cancelLoginButton").addEventListener("click", closeLogin);
+
+$("loginForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (
+        $("username").value === ADMIN_USERNAME &&
+        $("password").value === ADMIN_PASSWORD
+    ) {
+        isAdmin = true;
+        closeLogin();
+        $("adminPanel").classList.add("visible");
+        $("adminButton").innerHTML = '<i class="ph ph-user-check"></i>Admin mode';
+        render();
+    } else {
+        $("loginError").textContent = "Incorrect username or password.";
+    }
+});
+
+$("logoutButton").addEventListener("click", () => {
+    isAdmin = false;
+    $("adminPanel").classList.remove("visible");
+    $("adminButton").innerHTML = '<i class="ph ph-lock-key"></i>Admin';
+    resetForm();
+    render();
+});
+
+$("exportButton").addEventListener("click", () => {
+    const blob = new Blob(
+        [JSON.stringify(resources, null, 2)],
+        {type:"application/json"}
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nuvio-cdn-library.json";
+    link.click();
+    URL.revokeObjectURL(url);
+});
+
+$("importButton").addEventListener("click", () => $("importFile").click());
+
+$("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+        const imported = JSON.parse(await file.text());
+        if (!Array.isArray(imported)) throw new Error("Expected a JSON array.");
+
+        const valid = imported.every(item =>
+            item && typeof item.title === "string" &&
+            typeof item.url === "string" && safeURL(item.url)
+        );
+
+        if (!valid) throw new Error("One or more resources are invalid.");
+
+        if (!confirm("Replace the current library with the imported library?")) return;
+
+        resources = imported.map(item => ({
+            ...item,
+            id: item.id || makeId()
+        }));
+
+        saveResources();
+        render();
+        alert("Library imported successfully.");
+    } catch (error) {
+        alert("Could not import library: " + error.message);
+    } finally {
+        event.target.value = "";
+    }
+});
+
+$("backButton").addEventListener("click", () => {
+    if (selectedCategory !== "All") {
+        selectedCategory = "All";
+        render();
+        return;
+    }
+
+    if (history.length > 1) history.back();
+    else window.location.href = CDN_HOME;
+});
+
+$("refreshButton").addEventListener("click", () => {
+    resources = loadResources();
+    render();
+});
+
+$("listButton").addEventListener("click", () => {
+    viewMode = "list";
+    localStorage.setItem("nuvio-cdn-view", viewMode);
+    render();
+});
+
+$("gridButton").addEventListener("click", () => {
+    viewMode = "grid";
+    localStorage.setItem("nuvio-cdn-view", viewMode);
+    render();
+});
+
+/* Automatically choose the matching type when Auto is selected. */
+$("url").addEventListener("change", () => {
+    if ($("type").value === "Auto") {
+        const detected = detectType($("url").value);
+        if (detected === "Canva") $("contentTypeField").hidden = false;
+        if (detected === "Image") $("imageTypeField").hidden = false;
+        if (detected === "Other Hyperlink") $("websiteField").hidden = false;
+    }
+});
+
+/* Initial setup. */
+updateConditionalFields();
+render();
+</script>
+</body>
+</html>
