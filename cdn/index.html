@@ -481,7 +481,7 @@
 
             <div>
                 <h1>Nuvio CDN</h1>
-                <p>Public files & resources</p>
+                <p>Public files &amp; resources</p>
             </div>
         </div>
 
@@ -546,1933 +546,678 @@
     </main>
 
     <footer>
-        Powered by <a href="https://github.com/" target="_blank">GitHub</a>
-        &amp; <a href="https://phosphoricons.com/" target="_blank">Phosphor Icons</a>
+        Powered by
+        <a href="https://github.com/" target="_blank" rel="noopener noreferrer">
+            GitHub
+        </a>
+        &amp;
+        <a href="https://phosphoricons.com/" target="_blank" rel="noopener noreferrer">
+            Phosphor Icons
+        </a>
     </footer>
 
 </div>
 
-
 <script>
-/*
- * ============================================================
- * NUVIO CDN FILE BROWSER
- * ============================================================
- *
- * CHANGE THESE THREE VALUES.
- *
- * Example:
- *
- * GitHub URL:
- * https://github.com/NuvioLabs/cdn
- *
- * OWNER = "NuvioLabs"```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    /*
+     * ============================================================
+     * NUVIO CDN FILE BROWSER
+     * ============================================================
+     *
+     * GitHub repository configuration.
+     */
 
-    <title>Nuvio CDN</title>
+    const GITHUB_OWNER = "Nuvio-Corporation";
+    const GITHUB_REPO = "cdn.nuviolabs.nl";
+    const GITHUB_BRANCH = "main";
 
-    <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    /*
+     * CDN URL.
+     *
+     * Actual files are opened from here.
+     */
 
-    <style>
-        :root {
-            color-scheme: light dark;
+    const CDN_BASE = "https://cdn.nuviolabs.nl";
 
-            --bg: #f6f7f9;
-            --surface: #ffffff;
-            --surface-hover: #f0f2f5;
-            --border: #e2e5e9;
-            --text: #17191c;
-            --muted: #737980;
-            --accent: #4f7cff;
-            --danger: #e05252;
+    /*
+     * GitHub API endpoint.
+     */
 
-            --radius: 12px;
+    const API_BASE =
+        `https://api.github.com/repos/Nuvio-Corporation/cdn.nuviolabs.nl/contents`;
+
+    /*
+     * Current path.
+     *
+     * The URL path itself determines which GitHub directory is shown.
+     *
+     * Examples:
+     *
+     * /
+     * /documents/
+     * /documents/company/
+     */
+
+    let currentPath = decodeURIComponent(
+        window.location.pathname
+    );
+
+    if (currentPath === "/") {
+        currentPath = "";
+    }
+
+    currentPath = currentPath
+        .replace(/^\/+/, "")
+        .replace(/\/+$/, "");
+
+    /*
+     * UI state.
+     */
+
+    let allItems = [];
+
+    let viewMode =
+        localStorage.getItem("nuvio-cdn-view") || "list";
+
+    /*
+     * File icon detection.
+     */
+
+    function getFileIcon(item) {
+
+        if (item.type === "dir") {
+            return {
+                icon: "ph-folder",
+                type: "Folder"
+            };
         }
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #101214;
-                --surface: #17191c;
-                --surface-hover: #202328;
-                --border: #2b2f34;
-                --text: #f1f3f5;
-                --muted: #9ba1a8;
-                --accent: #7d9cff;
-            }
+        const name = item.name.toLowerCase();
+
+        if (name.endsWith(".pdf")) {
+            return {
+                icon: "ph-file-pdf",
+                type: "PDF document"
+            };
         }
 
-        * {
-            box-sizing: border-box;
+        if (
+            name.endsWith(".doc") ||
+            name.endsWith(".docx")
+        ) {
+            return {
+                icon: "ph-file-doc",
+                type: "Word document"
+            };
         }
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-
-            background: var(--bg);
-            color: var(--text);
-
-            font-family:
-                Inter,
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
+        if (
+            name.endsWith(".xls") ||
+            name.endsWith(".xlsx") ||
+            name.endsWith(".csv")
+        ) {
+            return {
+                icon: "ph-file-xls",
+                type: "Spreadsheet"
+            };
         }
 
-        a {
-            color: inherit;
-            text-decoration: none;
+        if (
+            name.endsWith(".ppt") ||
+            name.endsWith(".pptx")
+        ) {
+            return {
+                icon: "ph-file-ppt",
+                type: "Presentation"
+            };
         }
 
-        .app {
-            width: min(1100px, calc(100% - 32px));
-            margin: 0 auto;
-            padding: 32px 0 60px;
+        if (
+            name.endsWith(".png") ||
+            name.endsWith(".jpg") ||
+            name.endsWith(".jpeg") ||
+            name.endsWith(".gif") ||
+            name.endsWith(".webp")
+        ) {
+            return {
+                icon: "ph-file-image",
+                type: "Image"
+            };
         }
 
-        /* Header */
-
-        header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-
-            margin-bottom: 24px;
+        if (
+            name.endsWith(".mp3") ||
+            name.endsWith(".wav") ||
+            name.endsWith(".ogg")
+        ) {
+            return {
+                icon: "ph-file-audio",
+                type: "Audio"
+            };
         }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
+        if (
+            name.endsWith(".mp4") ||
+            name.endsWith(".webm") ||
+            name.endsWith(".mov")
+        ) {
+            return {
+                icon: "ph-file-video",
+                type: "Video"
+            };
         }
 
-        .brand-icon {
-            width: 42px;
-            height: 42px;
-
-            display: grid;
-            place-items: center;
-
-            border-radius: 12px;
-
-            background: var(--accent);
-            color: white;
-
-            font-size: 23px;
+        if (
+            name.endsWith(".zip") ||
+            name.endsWith(".tar") ||
+            name.endsWith(".gz") ||
+            name.endsWith(".7z")
+        ) {
+            return {
+                icon: "ph-file-zip",
+                type: "Archive"
+            };
         }
 
-        .brand h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 700;
+        if (
+            name.endsWith(".js") ||
+            name.endsWith(".ts") ||
+            name.endsWith(".jsx") ||
+            name.endsWith(".tsx")
+        ) {
+            return {
+                icon: "ph-file-js",
+                type: "JavaScript"
+            };
         }
 
-        .brand p {
-            margin: 2px 0 0;
-            color: var(--muted);
-            font-size: 13px;
+        if (
+            name.endsWith(".html") ||
+            name.endsWith(".htm")
+        ) {
+            return {
+                icon: "ph-file-html",
+                type: "HTML"
+            };
         }
 
-        /* Search */
-
-        .search {
-            position: relative;
-            width: min(320px, 100%);
+        if (
+            name.endsWith(".css") ||
+            name.endsWith(".scss")
+        ) {
+            return {
+                icon: "ph-file-css",
+                type: "CSS"
+            };
         }
 
-        .search i {
-            position: absolute;
-            left: 13px;
-            top: 50%;
-
-            transform: translateY(-50%);
-
-            color: var(--muted);
-            font-size: 18px;
+        if (
+            name.endsWith(".json") ||
+            name.endsWith(".xml") ||
+            name.endsWith(".yaml") ||
+            name.endsWith(".yml")
+        ) {
+            return {
+                icon: "ph-file-code",
+                type: "Data / code"
+            };
         }
 
-        .search input {
-            width: 100%;
-            height: 40px;
-
-            border: 1px solid var(--border);
-            border-radius: 10px;
-
-            background: var(--surface);
-            color: var(--text);
-
-            padding: 0 14px 0 40px;
-
-            outline: none;
-            font: inherit;
+        if (
+            name.endsWith(".md") ||
+            name.endsWith(".txt")
+        ) {
+            return {
+                icon: "ph-file-text",
+                type: "Text document"
+            };
         }
 
-        .search input:focus {
-            border-color: var(--accent);
+        return {
+            icon: "ph-file",
+            type: "File"
+        };
+    }
+
+    /*
+     * Format bytes.
+     */
+
+    function formatBytes(bytes) {
+
+        if (!bytes || bytes === 0) {
+            return "—";
         }
 
-        /* Breadcrumbs */
+        const units = [
+            "B",
+            "KB",
+            "MB",
+            "GB",
+            "TB"
+        ];
 
-        .breadcrumbs {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 5px;
+        const index = Math.floor(
+            Math.log(bytes) / Math.log(1024)
+        );
 
-            margin-bottom: 14px;
+        return (
+            (bytes / Math.pow(1024, index))
+                .toFixed(index === 0 ? 0 : 1)
+            + " "
+            + units[index]
+        );
+    }
 
-            color: var(--muted);
-            font-size: 14px;
+    /*
+     * Escape HTML.
+     */
+
+    function escapeHTML(value) {
+
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    /*
+     * Build breadcrumbs.
+     */
+
+    function renderBreadcrumbs() {
+
+        const container =
+            document.getElementById("breadcrumbs");
+
+        container.innerHTML = "";
+
+        const home =
+            document.createElement("a");
+
+        home.className = "breadcrumb";
+
+        home.href = "/";
+
+        home.innerHTML = `
+            <i class="ph ph-house"></i>
+            CDN
+        `;
+
+        container.appendChild(home);
+
+        if (!currentPath) {
+            home.classList.add("current");
+            return;
         }
 
-        .breadcrumb {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
+        const parts = currentPath.split("/");
 
-            padding: 5px 7px;
-            border-radius: 7px;
-        }
+        let accumulated = "";
 
-        .breadcrumb:hover {
-            background: var(--surface-hover);
-            color: var(--text);
-        }
+        parts.forEach((part, index) => {
 
-        .breadcrumb.current {
-            color: var(--text);
-            font-weight: 600;
-        }
+            const separator =
+                document.createElement("span");
 
-        .breadcrumb-separator {
-            color: var(--muted);
-        }
+            separator.className =
+                "breadcrumb-separator";
 
-        /* Toolbar */
+            separator.textContent = "/";
 
-        .toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
+            container.appendChild(separator);
 
-            margin-bottom: 12px;
-        }
+            accumulated +=
+                (accumulated ? "/" : "") + part;
 
-        .toolbar-left,
-        .toolbar-right {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
+            const link =
+                document.createElement("a");
 
-        button {
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text);
+            link.className = "breadcrumb";
 
-            border-radius: 9px;
-
-            height: 36px;
-            padding: 0 11px;
-
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-
-            cursor: pointer;
-
-            font: inherit;
-            font-size: 13px;
-        }
-
-        button:hover {
-            background: var(--surface-hover);
-        }
-
-        button:disabled {
-            opacity: 0.4;
-            cursor: default;
-        }
-
-        .count {
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        /* File list */
-
-        .file-container {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-
-            overflow: hidden;
-        }
-
-        .file-list {
-            width: 100%;
-        }
-
-        .file-row {
-            display: grid;
-            grid-template-columns: 1fr 130px 110px;
-
-            align-items: center;
-
-            min-height: 58px;
-
-            padding: 0 18px;
-
-            border-bottom: 1px solid var(--border);
-
-            transition: background 0.12s ease;
-        }
-
-        .file-row:last-child {
-            border-bottom: none;
-        }
-
-        .file-row:hover {
-            background: var(--surface-hover);
-        }
-
-        .file-name {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-
-            min-width: 0;
-        }
-
-        .file-icon {
-            width: 30px;
-            height: 30px;
-
-            flex: 0 0 30px;
-
-            display: grid;
-            place-items: center;
-
-            font-size: 24px;
-        }
-
-        .file-name-text {
-            min-width: 0;
-        }
-
-        .file-name-text strong {
-            display: block;
-
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .file-name-text small {
-            display: block;
-            margin-top: 2px;
-
-            color: var(--muted);
-            font-size: 12px;
-        }
-
-        .file-type,
-        .file-size {
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .column-header {
-            display: grid;
-            grid-template-columns: 1fr 130px 110px;
-
-            padding: 10px 18px;
-
-            background: var(--surface-hover);
-
-            color: var(--muted);
-
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-
-            border-bottom: 1px solid var(--border);
-        }
-
-        /* Empty / loading */
-
-        .state {
-            padding: 70px 20px;
-
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-
-            text-align: center;
-
-            color: var(--muted);
-        }
-
-        .state i {
-            margin-bottom: 12px;
-            font-size: 42px;
-        }
-
-        .state strong {
-            margin-bottom: 5px;
-            color: var(--text);
-        }
-
-        /* Grid mode */
-
-        .file-list.grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            gap: 10px;
-
-            padding: 12px;
-        }
-
-        .file-list.grid .file-row {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            justify-content: center;
-
-            min-height: 150px;
-
-            border: 1px solid var(--border);
-            border-radius: 10px;
-
-            padding: 18px;
-        }
-
-        .file-list.grid .file-icon {
-            width: 42px;
-            height: 42px;
-            margin-bottom: 10px;
-
-            font-size: 34px;
-        }
-
-        .file-list.grid .file-type {
-            margin-top: 7px;
-        }
-
-        .file-list.grid .file-size {
-            display: none;
-        }
-
-        /* Footer */
-
-        footer {
-            margin-top: 20px;
-
-            text-align: center;
-
-            color: var(--muted);
-            font-size: 12px;
-        }
-
-        footer a {
-            color: var(--text);
-        }
-
-        /* Mobile */
-
-        @media (max-width: 700px) {
-            .app {
-                width: min(100% - 20px, 1100px);
-                padding-top: 20px;
+            if (index === parts.length - 1) {
+                link.classList.add("current");
             }
 
-            header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
+            link.href =
+                "/" +
+                accumulated +
+                "/";
 
-            .search {
-                width: 100%;
-            }
+            link.textContent = part;
 
-            .column-header {
-                display: none;
-            }
+            container.appendChild(link);
+        });
+    }
 
-            .file-row {
-                display: flex;
-                min-height: 64px;
-                padding: 0 14px;
-            }
+    /*
+     * Fetch directory from GitHub.
+     */
 
-            .file-type {
-                display: none;
-            }
+    async function loadDirectory() {
 
-            .file-size {
-                margin-left: auto;
-            }
+        const fileList =
+            document.getElementById("fileList");
 
-            .file-name {
-                flex: 1;
-            }
+        fileList.classList.remove("grid");
 
-            .toolbar {
-                flex-wrap: wrap;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="app">
-
-    <header>
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="ph ph-cloud"></i>
-            </div>
-
-            <div>
-                <h1>Nuvio CDN</h1>
-                <p>Public files & resources</p>
-            </div>
-        </div>
-
-        <div class="search">
-            <i class="ph ph-magnifying-glass"></i>
-            <input
-                id="search"
-                type="search"
-                placeholder="Search files..."
-                autocomplete="off"
-            >
-        </div>
-    </header>
-
-    <nav id="breadcrumbs" class="breadcrumbs"></nav>
-
-    <div class="toolbar">
-
-        <div class="toolbar-left">
-            <button id="backButton" title="Go back">
-                <i class="ph ph-arrow-left"></i>
-                Back
-            </button>
-
-            <button id="refreshButton" title="Refresh">
-                <i class="ph ph-arrow-clockwise"></i>
-            </button>
-
-            <span id="count" class="count"></span>
-        </div>
-
-        <div class="toolbar-right">
-            <button id="listButton" title="List view">
-                <i class="ph ph-list"></i>
-            </button>
-
-            <button id="gridButton" title="Grid view">
-                <i class="ph ph-squares-four"></i>
-            </button>
-        </div>
-
-    </div>
-
-    <main class="file-container">
-
-        <div class="column-header">
-            <span>Name</span>
-            <span>Type</span>
-            <span>Size</span>
-        </div>
-
-        <div id="fileList" class="file-list">
-
+        fileList.innerHTML = `
             <div class="state">
                 <i class="ph ph-spinner-gap"></i>
                 <strong>Loading...</strong>
                 <span>Fetching the directory contents.</span>
             </div>
+        `;
 
-        </div>
+        renderBreadcrumbs();
 
-    </main>
+        const apiURL =
+            currentPath
+                ? `${API_BASE}/${currentPath}?ref=${GITHUB_BRANCH}`
+                : `${API_BASE}?ref=${GITHUB_BRANCH}`;
 
-    <footer>
-        Powered by <a href="https://github.com/" target="_blank">GitHub</a>
-        &amp; <a href="https://phosphoricons.com/" target="_blank">Phosphor Icons</a>
-    </footer>
+        try {
 
-</div>
+            const response =
+                await fetch(apiURL);
 
-
-<script>
-/*
- * ============================================================
- * NUVIO CDN FILE BROWSER
- * ============================================================
- *
- * CHANGE THESE THREE VALUES.
- *
- * Example:
- *
- * GitHub URL:
- * https://github.com/NuvioLabs/cdn
- *
- * OWNER = "NuvioLabs"
- * REPO  = "cdn"
- * BRANCH = "main"
- *
- * ============================================================
- */
-
-const GITHUB_OWNER = "Nuvio-Corporation";
-const GITHUB_REPO = "cdn.nuviolabs.nl";
-const GITHUB_BRANCH = "main";
-
-
-/*
- * The CDN URL.
- *
- * This is where actual files will be opened from.
- *
- * Example:
- * https://cdn.nuviolabs.nl/
- */
-
-const CDN_BASE = "https://cdn.nuviolabs.nl";
-
-
-/*
- * GitHub API endpoint.
- */
-
-const API_BASE =
-    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents`;
-
-
-/*
- * Current path.
- *
- * We use the URL path itself:
- *
- * /
- * /documents/
- * /documents/company/
- */
-
-let currentPath = decodeURIComponent(
-    window.location.pathname
-);
-
-if (currentPath === "/") {
-    currentPath = "";
-}
-
-currentPath = currentPath
-    .replace(/^\/+/, "")
-    .replace(/\/+$/, "");
-
-
-/*
- * UI state.
- */
-
-let allItems = [];
-let viewMode = localStorage.getItem("nuvio-cdn-view") || "list";
-
-
-/*
- * File icon detection.
- */
-
-function getFileIcon(item) {
-
-    if (item.type === "dir") {
-        return {
-            icon: "ph-folder",
-            type: "Folder"
-        };
-    }
-
-    const name = item.name.toLowerCase();
-
-    if (name.endsWith(".pdf")) {
-        return {
-            icon: "ph-file-pdf",
-            type: "PDF document"
-        };
-    }
-
-    if (
-        name.endsWith(".doc") ||
-        name.endsWith(".docx")
-    ) {
-        return {
-            icon: "ph-file-doc",
-            type: "Word document"
-        };
-    }
-
-    if (
-        name.endsWith(".xls") ||
-        name.endsWith(".xlsx") ||
-        name.endsWith(".csv")
-    ) {
-        return {
-            icon: "ph-file-xls",
-            type: "Spreadsheet"
-        };
-    }
-
-    if (
-        name.endsWith(".ppt") ||
-        name.endsWith(".pptx")
-    ) {
-        return {
-            icon: "ph-file-ppt",
-            type: "Presentation"
-        };
-    }
-
-    if (
-        name.endsWith(".png") ||
-        name.endsWith(".jpg") ||
-        name.endsWith(".jpeg") ||
-        name.endsWith(".gif") ||
-        name.endsWith(".webp")
-    ) {
-        return {
-            icon: "ph-file-image",
-            type: "Image"
-        };
-    }
-
-    if (
-        name.endsWith(".mp3") ||
-        name.endsWith(".wav") ||
-        name.endsWith(".ogg")
-    ) {
-        return {
-            icon: "ph-file-audio",
-            type: "Audio"
-        };
-    }
-
-    if (
-        name.endsWith(".mp4") ||
-        name.endsWith(".webm") ||
-        name.endsWith(".mov")
-    ) {
-        return {
-            icon: "ph-file-video",
-            type: "Video"
-        };
-    }
-
-    if (
-        name.endsWith(".zip") ||
-        name.endsWith(".tar") ||
-        name.endsWith(".gz") ||
-        name.endsWith(".7z")
-    ) {
-        return {
-            icon: "ph-file-zip",
-            type: "Archive"
-        };
-    }
-
-    if (
-        name.endsWith(".js") ||
-        name.endsWith(".ts") ||
-        name.endsWith(".jsx") ||
-        name.endsWith(".tsx")
-    ) {
-        return {
-            icon: "ph-file-js",
-            type: "JavaScript"
-        };
-    }
-
-    if (
-        name.endsWith(".html") ||
-        name.endsWith(".htm")
-    ) {
-        return {
-            icon: "ph-file-html",
-            type: "HTML"
-        };
-    }
-
-    if (
-        name.endsWith(".css") ||
-        name.endsWith(".scss")
-    ) {
-        return {
-            icon: "ph-file-css",
-            type: "CSS"
-        };
-    }
-
-    if (
-        name.endsWith(".json") ||
-        name.endsWith(".xml") ||
-        name.endsWith(".yaml") ||
-        name.endsWith(".yml")
-    ) {
-        return {
-            icon: "ph-file-code",
-            type: "Data / code"
-        };
-    }
-
-    if (
-        name.endsWith(".md") ||
-        name.endsWith(".txt")
-    ) {
-        return {
-            icon: "ph-file-text",
-            type: "Text document"
-        };
-    }
-
-    return {
-        icon: "ph-file",
-        type: "File"
-    };
-}
-
-
-/*
- * Format bytes.
- */
-
-function formatBytes(bytes) {
-
-    if (!bytes || bytes === 0) {
-        return "—";
-    }
-
-    const units = [
-        "B",
-        "KB",
-        "MB",
-        "GB",
-        "TB"
-    ];
-
-    const index = Math.floor(
-        Math.log(bytes) / Math.log(1024)
-    );
-
-    return (
-        (bytes / Math.pow(1024, index))
-            .toFixed(index === 0 ? 0 : 1)
-        + " "
-        + units[index]
-    );
-}
-
-
-/*
- * Escape HTML.
- */
-
-function escapeHTML(value) {
-
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
-}
-
-
-/*
- * Build breadcrumbs.
- */
-
-function renderBreadcrumbs() {
-
-    const container =
-        document.getElementById("breadcrumbs");
-
-    container.innerHTML = "";
-
-    const home = document.createElement("a");
-
-    home.className = "breadcrumb";
-
-    home.href = "/";
-
-    home.innerHTML = `
-        <i class="ph ph-house"></i>
-        CDN
-    `;
-
-    container.appendChild(home);
-
-    if (!currentPath) {
-        home.classList.add("current");
-        return;
-    }
-
-    const parts = currentPath.split("/");
-
-    let accumulated = "";
-
-    parts.forEach((part, index) => {
-
-        const separator =
-            document.createElement("span");
-
-        separator.className =
-            "breadcrumb-separator";
-
-        separator.textContent = "/";
-
-        container.appendChild(separator);
-
-        accumulated +=
-            (accumulated ? "/" : "") + part;
-
-        const link =
-            document.createElement("a");
-
-        link.className = "breadcrumb";
-
-        if (index === parts.length - 1) {
-            link.classList.add("current");
-        }
-
-        link.href =
-            "/" +
-            accumulated +
-            "/";
-
-        link.textContent = part;
-
-        container.appendChild(link);
-    });
-}
-
-
-/*
- * Fetch directory from GitHub.
- */
-
-async function loadDirectory() {
-
-    const fileList =
-        document.getElementById("fileList");
-
-    fileList.classList.remove("grid");
-
-    fileList.innerHTML = `
-        <div class="state">
-            <i class="ph ph-spinner-gap"></i>
-            <strong>Loading...</strong>
-            <span>Fetching the directory contents.</span>
-        </div>
-    `;
-
-    renderBreadcrumbs();
-
-    const apiURL =
-        currentPath
-            ? `${API_BASE}/${currentPath}?ref=${GITHUB_BRANCH}`
-            : `${API_BASE}?ref=${GITHUB_BRANCH}`;
-
-    try {
-
-        const response =
-            await fetch(apiURL);
-
-        if (!response.ok) {
-            throw new Error(
-                `GitHub returned ${response.status}`
-            );
-        }
-
-        const data =
-            await response.json();
-
-        /*
-         * If someone somehow opens a file path
-         * instead of a directory.
-         */
-
-        if (!Array.isArray(data)) {
-
-            window.location.href =
-                CDN_BASE +
-                "/" +
-                currentPath;
-
-            return;
-        }
-
-        allItems = data;
-
-        /*
-         * Put folders first,
-         * then files alphabetically.
-         */
-
-        allItems.sort((a, b) => {
-
-            if (a.type !== b.type) {
-                return a.type === "dir" ? -1 : 1;
+            if (!response.ok) {
+                throw new Error(
+                    `GitHub returned ${response.status}`
+                );
             }
 
-            return a.name.localeCompare(
-                b.name,
-                undefined,
-                {
-                    numeric: true,
-                    sensitivity: "base"
-                }
-            );
-        });
-
-        renderFiles(allItems);
-
-    } catch (error) {
-
-        console.error(error);
-
-        fileList.innerHTML = `
-            <div class="state">
-                <i class="ph ph-warning"></i>
-                <strong>Unable to load this directory</strong>
-                <span>
-                    Check the GitHub repository configuration
-                    and make sure the repository is public.
-                </span>
-            </div>
-        `;
-
-        document.getElementById("count")
-            .textContent = "";
-    }
-}
-
-
-/*
- * Render files.
- */
-
-function renderFiles(items) {
-
-    const fileList =
-        document.getElementById("fileList");
-
-    fileList.innerHTML = "";
-
-    fileList.className =
-        "file-list " +
-        (viewMode === "grid" ? "grid" : "");
-
-
-    document.getElementById("count")
-        .textContent =
-        `${items.length} item${items.length === 1 ? "" : "s"}`;
-
-
-    if (!items.length) {
-
-        fileList.innerHTML = `
-            <div class="state">
-                <i class="ph ph-folder-open"></i>
-                <strong>This folder is empty</strong>
-                <span>There are no files to display.</span>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    items.forEach(item => {
-
-        const info =
-            getFileIcon(item);
-
-        const row =
-            document.createElement("a");
-
-        row.className = "file-row";
-
-
-        /*
-         * Folder navigation.
-         */
-
-        if (item.type === "dir") {
-
-            const nextPath =
-                currentPath
-                    ? `${currentPath}/${item.name}`
-                    : item.name;
-
-            row.href =
-                "/" +
-                nextPath +
-                "/";
-
-        }
-
-        /*
-         * Files open directly from CDN.
-         */
-
-        else {
-
-            row.href =
-                CDN_BASE +
-                "/" +
-                item.path
-                    .split("/")
-                    .map(encodeURIComponent)
-                    .join("/");
-
-            row.target = "_blank";
-        }
-
-
-        row.innerHTML = `
-
-            <div class="file-name">
-
-                <div class="file-icon">
-                    <i class="ph ${info.icon}"></i>
-                </div>
-
-                <div class="file-name-text">
-
-                    <strong>
-                        ${escapeHTML(item.name)}
-                    </strong>
-
-                    ${
-                        item.type === "dir"
-                        ? `<small>Folder</small>`
-                        : ""
-                    }
-
-                </div>
-
-            </div>
-
-            <div class="file-type">
-                ${info.type}
-            </div>
-
-            <div class="file-size">
-                ${
-                    item.type === "file"
-                    ? formatBytes(item.size)
-                    : "—"
-                }
-            </div>
-        `;
-
-        fileList.appendChild(row);
-    });
-}
-
-
-/*
- * Search.
- */
-
-document
-    .getElementById("search")
-    .addEventListener("input", event => {
-
-        const query =
-            event.target.value
-                .trim()
-                .toLowerCase();
-
-        if (!query) {
-            renderFiles(allItems);
-            return;
-        }
-
-        const filtered =
-            allItems.filter(item =>
-                item.name
-                    .toLowerCase()
-                    .includes(query)
-            );
-
-        renderFiles(filtered);
-    });
-
-
-/*
- * Back button.
- */
-
-document
-    .getElementById("backButton")
-    .addEventListener("click", () => {
-
-        history.back();
-    });
-
-
-/*
- * Refresh.
- */
-
-document
-    .getElementById("refreshButton")
-    .addEventListener("click", () => {
-
-        loadDirectory();
-    });
-
-
-/*
- * View modes.
- */
-
-document
-    .getElementById("listButton")
-    .addEventListener("click", () => {
-
-        viewMode = "list";
-
-        localStorage.setItem(
-            "nuvio-cdn-view",
-            viewMode
-        );
-
-        renderFiles(allItems);
-    });
-
-
-document
-    .getElementById("gridButton")
-    .addEventListener("click", () => {
-
-        viewMode = "grid";
-
-        localStorage.setItem(
-            "nuvio-cdn-view",
-            viewMode
-        );
-
-        renderFiles(allItems);
-    });
-
-
-/*
- * If browser navigation changes the URL,
- * reload the appropriate directory.
- */
-
-window.addEventListener(
-    "popstate",
-    loadDirectory
-);
-
-
-/*
- * Start.
- */
-
-loadDirectory();
-</script>
-
-</body>
-</html>
-```
- * REPO  = "cdn"
- * BRANCH = "main"
- *
- * ============================================================
- */
-
-const GITHUB_OWNER = "YOUR_GITHUB_USERNAME";
-const GITHUB_REPO = "YOUR_REPOSITORY";
-const GITHUB_BRANCH = "main";
-
-
-/*
- * The CDN URL.
- *
- * This is where actual files will be opened from.
- *
- * Example:
- * https://cdn.nuviolabs.nl/
- */
-
-const CDN_BASE = "https://cdn.nuviolabs.nl";
-
-
-/*
- * GitHub API endpoint.
- */
-
-const API_BASE =
-    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents`;
-
-
-/*
- * Current path.
- *
- * We use the URL path itself:
- *
- * /
- * /documents/
- * /documents/company/
- */
-
-let currentPath = decodeURIComponent(
-    window.location.pathname
-);
-
-if (currentPath === "/") {
-    currentPath = "";
-}
-
-currentPath = currentPath
-    .replace(/^\/+/, "")
-    .replace(/\/+$/, "");
-
-
-/*
- * UI state.
- */
-
-let allItems = [];
-let viewMode = localStorage.getItem("nuvio-cdn-view") || "list";
-
-
-/*
- * File icon detection.
- */
-
-function getFileIcon(item) {
-
-    if (item.type === "dir") {
-        return {
-            icon: "ph-folder",
-            type: "Folder"
-        };
-    }
-
-    const name = item.name.toLowerCase();
-
-    if (name.endsWith(".pdf")) {
-        return {
-            icon: "ph-file-pdf",
-            type: "PDF document"
-        };
-    }
-
-    if (
-        name.endsWith(".doc") ||
-        name.endsWith(".docx")
-    ) {
-        return {
-            icon: "ph-file-doc",
-            type: "Word document"
-        };
-    }
-
-    if (
-        name.endsWith(".xls") ||
-        name.endsWith(".xlsx") ||
-        name.endsWith(".csv")
-    ) {
-        return {
-            icon: "ph-file-xls",
-            type: "Spreadsheet"
-        };
-    }
-
-    if (
-        name.endsWith(".ppt") ||
-        name.endsWith(".pptx")
-    ) {
-        return {
-            icon: "ph-file-ppt",
-            type: "Presentation"
-        };
-    }
-
-    if (
-        name.endsWith(".png") ||
-        name.endsWith(".jpg") ||
-        name.endsWith(".jpeg") ||
-        name.endsWith(".gif") ||
-        name.endsWith(".webp")
-    ) {
-        return {
-            icon: "ph-file-image",
-            type: "Image"
-        };
-    }
-
-    if (
-        name.endsWith(".mp3") ||
-        name.endsWith(".wav") ||
-        name.endsWith(".ogg")
-    ) {
-        return {
-            icon: "ph-file-audio",
-            type: "Audio"
-        };
-    }
-
-    if (
-        name.endsWith(".mp4") ||
-        name.endsWith(".webm") ||
-        name.endsWith(".mov")
-    ) {
-        return {
-            icon: "ph-file-video",
-            type: "Video"
-        };
-    }
-
-    if (
-        name.endsWith(".zip") ||
-        name.endsWith(".tar") ||
-        name.endsWith(".gz") ||
-        name.endsWith(".7z")
-    ) {
-        return {
-            icon: "ph-file-zip",
-            type: "Archive"
-        };
-    }
-
-    if (
-        name.endsWith(".js") ||
-        name.endsWith(".ts") ||
-        name.endsWith(".jsx") ||
-        name.endsWith(".tsx")
-    ) {
-        return {
-            icon: "ph-file-js",
-            type: "JavaScript"
-        };
-    }
-
-    if (
-        name.endsWith(".html") ||
-        name.endsWith(".htm")
-    ) {
-        return {
-            icon: "ph-file-html",
-            type: "HTML"
-        };
-    }
-
-    if (
-        name.endsWith(".css") ||
-        name.endsWith(".scss")
-    ) {
-        return {
-            icon: "ph-file-css",
-            type: "CSS"
-        };
-    }
-
-    if (
-        name.endsWith(".json") ||
-        name.endsWith(".xml") ||
-        name.endsWith(".yaml") ||
-        name.endsWith(".yml")
-    ) {
-        return {
-            icon: "ph-file-code",
-            type: "Data / code"
-        };
-    }
-
-    if (
-        name.endsWith(".md") ||
-        name.endsWith(".txt")
-    ) {
-        return {
-            icon: "ph-file-text",
-            type: "Text document"
-        };
-    }
-
-    return {
-        icon: "ph-file",
-        type: "File"
-    };
-}
-
-
-/*
- * Format bytes.
- */
-
-function formatBytes(bytes) {
-
-    if (!bytes || bytes === 0) {
-        return "—";
-    }
-
-    const units = [
-        "B",
-        "KB",
-        "MB",
-        "GB",
-        "TB"
-    ];
-
-    const index = Math.floor(
-        Math.log(bytes) / Math.log(1024)
-    );
-
-    return (
-        (bytes / Math.pow(1024, index))
-            .toFixed(index === 0 ? 0 : 1)
-        + " "
-        + units[index]
-    );
-}
-
-
-/*
- * Escape HTML.
- */
-
-function escapeHTML(value) {
-
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
-}
-
-
-/*
- * Build breadcrumbs.
- */
-
-function renderBreadcrumbs() {
-
-    const container =
-        document.getElementById("breadcrumbs");
-
-    container.innerHTML = "";
-
-    const home = document.createElement("a");
-
-    home.className = "breadcrumb";
-
-    home.href = "/";
-
-    home.innerHTML = `
-        <i class="ph ph-house"></i>
-        CDN
-    `;
-
-    container.appendChild(home);
-
-    if (!currentPath) {
-        home.classList.add("current");
-        return;
-    }
-
-    const parts = currentPath.split("/");
-
-    let accumulated = "";
-
-    parts.forEach((part, index) => {
-
-        const separator =
-            document.createElement("span");
-
-        separator.className =
-            "breadcrumb-separator";
-
-        separator.textContent = "/";
-
-        container.appendChild(separator);
-
-        accumulated +=
-            (accumulated ? "/" : "") + part;
-
-        const link =
-            document.createElement("a");
-
-        link.className = "breadcrumb";
-
-        if (index === parts.length - 1) {
-            link.classList.add("current");
-        }
-
-        link.href =
-            "/" +
-            accumulated +
-            "/";
-
-        link.textContent = part;
-
-        container.appendChild(link);
-    });
-}
-
-
-/*
- * Fetch directory from GitHub.
- */
-
-async function loadDirectory() {
-
-    const fileList =
-        document.getElementById("fileList");
-
-    fileList.classList.remove("grid");
-
-    fileList.innerHTML = `
-        <div class="state">
-            <i class="ph ph-spinner-gap"></i>
-            <strong>Loading...</strong>
-            <span>Fetching the directory contents.</span>
-        </div>
-    `;
-
-    renderBreadcrumbs();
-
-    const apiURL =
-        currentPath
-            ? `${API_BASE}/${currentPath}?ref=${GITHUB_BRANCH}`
-            : `${API_BASE}?ref=${GITHUB_BRANCH}`;
-
-    try {
-
-        const response =
-            await fetch(apiURL);
-
-        if (!response.ok) {
-            throw new Error(
-                `GitHub returned ${response.status}`
-            );
-        }
-
-        const data =
-            await response.json();
-
-        /*
-         * If someone somehow opens a file path
-         * instead of a directory.
-         */
-
-        if (!Array.isArray(data)) {
-
-            window.location.href =
-                CDN_BASE +
-                "/" +
-                currentPath;
-
-            return;
-        }
-
-        allItems = data;
-
-        /*
-         * Put folders first,
-         * then files alphabetically.
-         */
-
-        allItems.sort((a, b) => {
-
-            if (a.type !== b.type) {
-                return a.type === "dir" ? -1 : 1;
+            const data =
+                await response.json();
+
+            /*
+             * If someone opens a file path
+             * instead of a directory, open it
+             * directly from the CDN.
+             */
+
+            if (!Array.isArray(data)) {
+
+                window.location.href =
+                    CDN_BASE +
+                    "/" +
+                    currentPath;
+
+                return;
             }
 
-            return a.name.localeCompare(
-                b.name,
-                undefined,
-                {
-                    numeric: true,
-                    sensitivity: "base"
+            allItems = data;
+
+            /*
+             * Put folders first,
+             * then files alphabetically.
+             */
+
+            allItems.sort((a, b) => {
+
+                if (a.type !== b.type) {
+                    return a.type === "dir" ? -1 : 1;
                 }
-            );
-        });
 
-        renderFiles(allItems);
+                return a.name.localeCompare(
+                    b.name,
+                    undefined,
+                    {
+                        numeric: true,
+                        sensitivity: "base"
+                    }
+                );
+            });
 
-    } catch (error) {
+            renderFiles(allItems);
 
-        console.error(error);
+        } catch (error) {
 
-        fileList.innerHTML = `
-            <div class="state">
-                <i class="ph ph-warning"></i>
-                <strong>Unable to load this directory</strong>
-                <span>
-                    Check the GitHub repository configuration
-                    and make sure the repository is public.
-                </span>
-            </div>
-        `;
+            console.error(error);
 
-        document.getElementById("count")
-            .textContent = "";
-    }
-}
-
-
-/*
- * Render files.
- */
-
-function renderFiles(items) {
-
-    const fileList =
-        document.getElementById("fileList");
-
-    fileList.innerHTML = "";
-
-    fileList.className =
-        "file-list " +
-        (viewMode === "grid" ? "grid" : "");
-
-
-    document.getElementById("count")
-        .textContent =
-        `${items.length} item${items.length === 1 ? "" : "s"}`;
-
-
-    if (!items.length) {
-
-        fileList.innerHTML = `
-            <div class="state">
-                <i class="ph ph-folder-open"></i>
-                <strong>This folder is empty</strong>
-                <span>There are no files to display.</span>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    items.forEach(item => {
-
-        const info =
-            getFileIcon(item);
-
-        const row =
-            document.createElement("a");
-
-        row.className = "file-row";
-
-
-        /*
-         * Folder navigation.
-         */
-
-        if (item.type === "dir") {
-
-            const nextPath =
-                currentPath
-                    ? `${currentPath}/${item.name}`
-                    : item.name;
-
-            row.href =
-                "/" +
-                nextPath +
-                "/";
-
-        }
-
-        /*
-         * Files open directly from CDN.
-         */
-
-        else {
-
-            row.href =
-                CDN_BASE +
-                "/" +
-                item.path
-                    .split("/")
-                    .map(encodeURIComponent)
-                    .join("/");
-
-            row.target = "_blank";
-        }
-
-
-        row.innerHTML = `
-
-            <div class="file-name">
-
-                <div class="file-icon">
-                    <i class="ph ${info.icon}"></i>
-                </div>
-
-                <div class="file-name-text">
+            fileList.innerHTML = `
+                <div class="state">
+                    <i class="ph ph-warning"></i>
 
                     <strong>
-                        ${escapeHTML(item.name)}
+                        Unable to load this directory
                     </strong>
 
-                    ${
-                        item.type === "dir"
-                        ? `<small>Folder</small>`
-                        : ""
-                    }
-
+                    <span>
+                        Check the GitHub repository configuration
+                        and make sure the repository is public.
+                    </span>
                 </div>
+            `;
 
-            </div>
+            document.getElementById("count")
+                .textContent = "";
+        }
+    }
 
-            <div class="file-type">
-                ${info.type}
-            </div>
+    /*
+     * Render files.
+     */
 
-            <div class="file-size">
-                ${
-                    item.type === "file"
-                    ? formatBytes(item.size)
-                    : "—"
-                }
-            </div>
-        `;
+    function renderFiles(items) {
 
-        fileList.appendChild(row);
-    });
-}
+        const fileList =
+            document.getElementById("fileList");
 
+        fileList.innerHTML = "";
 
-/*
- * Search.
- */
+        fileList.className =
+            "file-list " +
+            (viewMode === "grid" ? "grid" : "");
 
-document
-    .getElementById("search")
-    .addEventListener("input", event => {
+        document.getElementById("count")
+            .textContent =
+            `${items.length} item${items.length === 1 ? "" : "s"}`;
 
-        const query =
-            event.target.value
-                .trim()
-                .toLowerCase();
+        if (!items.length) {
 
-        if (!query) {
-            renderFiles(allItems);
+            fileList.innerHTML = `
+                <div class="state">
+                    <i class="ph ph-folder-open"></i>
+
+                    <strong>
+                        This folder is empty
+                    </strong>
+
+                    <span>
+                        There are no files to display.
+                    </span>
+                </div>
+            `;
+
             return;
         }
 
-        const filtered =
-            allItems.filter(item =>
-                item.name
-                    .toLowerCase()
-                    .includes(query)
+        items.forEach(item => {
+
+            const info =
+                getFileIcon(item);
+
+            const row =
+                document.createElement("a");
+
+            row.className = "file-row";
+
+            /*
+             * Folder navigation.
+             */
+
+            if (item.type === "dir") {
+
+                const nextPath =
+                    currentPath
+                        ? `${currentPath}/${item.name}`
+                        : item.name;
+
+                row.href =
+                    "/" +
+                    nextPath +
+                    "/";
+            }
+
+            /*
+             * Files open directly from CDN.
+             */
+
+            else {
+
+                row.href =
+                    CDN_BASE +
+                    "/" +
+                    item.path
+                        .split("/")
+                        .map(encodeURIComponent)
+                        .join("/");
+
+                row.target = "_blank";
+                row.rel = "noopener noreferrer";
+            }
+
+            row.innerHTML = `
+
+                <div class="file-name">
+
+                    <div class="file-icon">
+                        <i class="ph ${info.icon}"></i>
+                    </div>
+
+                    <div class="file-name-text">
+
+                        <strong>
+                            ${escapeHTML(item.name)}
+                        </strong>
+
+                        ${
+                            item.type === "dir"
+                            ? `<small>Folder</small>`
+                            : ""
+                        }
+
+                    </div>
+
+                </div>
+
+                <div class="file-type">
+                    ${escapeHTML(info.type)}
+                </div>
+
+                <div class="file-size">
+                    ${
+                        item.type === "file"
+                        ? formatBytes(item.size)
+                        : "—"
+                    }
+                </div>
+            `;
+
+            fileList.appendChild(row);
+        });
+    }
+
+    /*
+     * Search.
+     */
+
+    document
+        .getElementById("search")
+        .addEventListener("input", event => {
+
+            const query =
+                event.target.value
+                    .trim()
+                    .toLowerCase();
+
+            if (!query) {
+                renderFiles(allItems);
+                return;
+            }
+
+            const filtered =
+                allItems.filter(item =>
+                    item.name
+                        .toLowerCase()
+                        .includes(query)
+                );
+
+            renderFiles(filtered);
+        });
+
+    /*
+     * Back button.
+     */
+
+    document
+        .getElementById("backButton")
+        .addEventListener("click", () => {
+
+            history.back();
+        });
+
+    /*
+     * Refresh.
+     */
+
+    document
+        .getElementById("refreshButton")
+        .addEventListener("click", () => {
+
+            loadDirectory();
+        });
+
+    /*
+     * View modes.
+     */
+
+    document
+        .getElementById("listButton")
+        .addEventListener("click", () => {
+
+            viewMode = "list";
+
+            localStorage.setItem(
+                "nuvio-cdn-view",
+                viewMode
             );
 
-        renderFiles(filtered);
-    });
+            renderFiles(allItems);
+        });
 
+    document
+        .getElementById("gridButton")
+        .addEventListener("click", () => {
 
-/*
- * Back button.
- */
+            viewMode = "grid";
 
-document
-    .getElementById("backButton")
-    .addEventListener("click", () => {
+            localStorage.setItem(
+                "nuvio-cdn-view",
+                viewMode
+            );
 
-        history.back();
-    });
+            renderFiles(allItems);
+        });
 
+    /*
+     * If browser navigation changes the URL,
+     * reload the appropriate directory.
+     */
 
-/*
- * Refresh.
- */
+    window.addEventListener(
+        "popstate",
+        loadDirectory
+    );
 
-document
-    .getElementById("refreshButton")
-    .addEventListener("click", () => {
+    /*
+     * Start.
+     */
 
-        loadDirectory();
-    });
-
-
-/*
- * View modes.
- */
-
-document
-    .getElementById("listButton")
-    .addEventListener("click", () => {
-
-        viewMode = "list";
-
-        localStorage.setItem(
-            "nuvio-cdn-view",
-            viewMode
-        );
-
-        renderFiles(allItems);
-    });
-
-
-document
-    .getElementById("gridButton")
-    .addEventListener("click", () => {
-
-        viewMode = "grid";
-
-        localStorage.setItem(
-            "nuvio-cdn-view",
-            viewMode
-        );
-
-        renderFiles(allItems);
-    });
-
-
-/*
- * If browser navigation changes the URL,
- * reload the appropriate directory.
- */
-
-window.addEventListener(
-    "popstate",
-    loadDirectory
-);
-
-
-/*
- * Start.
- */
-
-loadDirectory();
+    loadDirectory();
 </script>
 
 </body>
