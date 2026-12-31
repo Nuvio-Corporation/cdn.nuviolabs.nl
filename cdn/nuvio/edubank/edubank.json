@@ -1,28 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T11:52:45.546Z",
+  "updatedAt": "2026-12-31T11:52:52.992Z",
   "resources": [
-    {
-      "id": "seed-amulet",
-      "title": "The Amulet of Fanthea",
-      "sourceType": "cdn",
-      "path": "cdn/aljivi-world/theamuletofanthea/story.pdf",
-      "url": "",
-      "type": "Document",
-      "contentType": "",
-      "imageType": "",
-      "documentType": ".pdf",
-      "website": "Auto",
-      "category": "EduBank",
-      "categoryDetail": "Story",
-      "description": "A short story from the AlJiVi-World universe.",
-      "previewImage": "",
-      "madeByNuvio": true,
-      "author": "Nuvio Corporation",
-      "license": "NPL",
-      "locked": false,
-      "updatedAt": "2026-12-16T13:30:00.000Z"
-    },
     {
       "id": "seed-logo",
       "title": "Nuvio Logo (Dark)",
