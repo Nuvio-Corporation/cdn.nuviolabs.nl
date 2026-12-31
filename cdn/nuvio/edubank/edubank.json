@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T11:50:07.539Z",
+  "updatedAt": "2026-12-31T11:50:14.458Z",
   "resources": [
     {
       "id": "seed-amulet",
@@ -106,6 +106,27 @@
       "license": "NPL",
       "locked": false,
       "updatedAt": "2026-12-16T13:30:00.000Z"
+    },
+    {
+      "id": "resource-1798717814457-4xuli6",
+      "title": "ᚨᛚᛃᛁᚸᛁ-ᚹᛟᚱᛚᛞ ᛏᛟᛗ᛫ᛞᚢᛟ",
+      "sourceType": "link",
+      "path": "",
+      "url": "https://canva.link/aljivi-world-tom-duo",
+      "type": "Canva",
+      "contentType": "Document (A4)",
+      "imageType": "",
+      "documentType": "",
+      "website": "Auto",
+      "category": "Media",
+      "categoryDetail": "AlJiVi-World - Nuvio Corporation",
+      "description": "An e-book in Glacarian ImperiaLang, still under writing process, about the fantasy universe of AlJiVi-World",
+      "previewImage": "",
+      "madeByNuvio": true,
+      "author": "Nuvio Corporation",
+      "license": "NPL",
+      "locked": false,
+      "updatedAt": "2026-12-31T11:50:14.457Z"
     }
   ]
 }
