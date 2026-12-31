@@ -1,28 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T11:53:01.636Z",
+  "updatedAt": "2026-12-31T11:53:04.824Z",
   "resources": [
-    {
-      "id": "seed-home",
-      "title": "Nuvio CDN",
-      "sourceType": "link",
-      "path": "",
-      "url": "https://cdn.nuviolabs.nl/",
-      "type": "Other Hyperlink",
-      "contentType": "",
-      "imageType": "",
-      "documentType": "",
-      "website": "Nuvio",
-      "category": "General",
-      "categoryDetail": "Home",
-      "description": "The Nuvio CDN home page.",
-      "previewImage": "",
-      "madeByNuvio": true,
-      "author": "Nuvio Corporation",
-      "license": "NPL",
-      "locked": false,
-      "updatedAt": "2026-12-16T13:30:00.000Z"
-    },
     {
       "id": "resource-1798717814457-4xuli6",
       "title": "ᚨᛚᛃᛁᚸᛁ-ᚹᛟᚱᛚᛞ ᛏᛟᛗ᛫ᛞᚢᛟ",
