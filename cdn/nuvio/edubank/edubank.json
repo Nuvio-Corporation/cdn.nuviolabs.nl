@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T11:52:02.618Z",
+  "updatedAt": "2026-12-31T11:52:45.546Z",
   "resources": [
     {
       "id": "seed-amulet",
@@ -16,27 +16,6 @@
       "category": "EduBank",
       "categoryDetail": "Story",
       "description": "A short story from the AlJiVi-World universe.",
-      "previewImage": "",
-      "madeByNuvio": true,
-      "author": "Nuvio Corporation",
-      "license": "NPL",
-      "locked": false,
-      "updatedAt": "2026-12-16T13:30:00.000Z"
-    },
-    {
-      "id": "seed-software",
-      "title": "Software Requirements",
-      "sourceType": "cdn",
-      "path": "cdn/docs/software requirements.docx",
-      "url": "",
-      "type": "Document",
-      "contentType": "",
-      "imageType": "",
-      "documentType": ".docx",
-      "website": "Auto",
-      "category": "General",
-      "categoryDetail": "Documentation",
-      "description": "Software requirements document from the CDN.",
       "previewImage": "",
       "madeByNuvio": true,
       "author": "Nuvio Corporation",
